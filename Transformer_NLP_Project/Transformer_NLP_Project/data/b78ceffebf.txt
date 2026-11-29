@@ -1,0 +1,766 @@
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 1
+ K.R. MANGALAM UNIVERSITY
+ SCHOOL OF ENGINEERING & TECHNOLOGY
+ DATA SCIENCE TOOLS AND TECHNIQUE LAB
+ (SEC040)
+ PRACTICAL WORKBOOK
+ 15 SOLVED MINI PROJECTS - VERIFIED EDITION
+Submitted By: Tushar Kaushik
+Roll Number: 2401730231
+Course: B.Tech CSE (AI & ML)
+Semester: 5th Semester
+Submitted To: Mr. Aditya Chauhan
+Academic Session: 2026-27
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 2
+PROJECT 01 OF 15 | Q1 - Smart Home Device Controller
+PROJECT REQUIREMENT
+Model lights, thermostats and locks using a Device trait; coordinate scheduled commands through a singleton hub and report
+unresponsive devices.
+Status: Correct
+CORRECTED SCALA PROGRAM
+ trait Device {
+  def name: String
+  def respond: Boolean
+  def operate(): String
+}
+class Light(val name: String, val respond: Boolean = true) extends Device {
+  def operate(): String = s"$name switched ON"
+}
+class Thermostat(val name: String, val temperature: Int) extends Device {
+  val respond = true
+  def operate(): String = s"$name set to $temperature C"
+}
+class DoorLock(val name: String) extends Device {
+  val respond = true
+  def operate(): String = s"$name locked"
+}
+case class ScheduledCommand(device: Device, time: String)
+class DeviceNotResponding(name: String)
+  extends Exception(s"$name did not respond")
+object HomeHub {
+  def execute(command: ScheduledCommand): Unit = {
+    if (!command.device.respond)
+      throw new DeviceNotResponding(command.device.name)
+    println(s"${command.time}: ${command.device.operate()}")
+  }
+}
+object Main extends App {
+  val commands = List(
+    ScheduledCommand(new Light("Living Room"), "08:00"),
+    ScheduledCommand(new Thermostat("AC", 24), "08:05"),
+    ScheduledCommand(new DoorLock("Front Door"), "08:10"))
+  commands.foreach(HomeHub.execute)
+  try HomeHub.execute(ScheduledCommand(new Light("Porch", false), "08:15"))
+  catch { case e: DeviceNotResponding => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+08:00: Living Room switched ON
+08:05: AC set to 24 C
+08:10: Front Door locked
+Error: Porch did not respond
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 3
+PROJECT 02 OF 15 | Q2 - Music Playlist Manager
+PROJECT REQUIREMENT
+Build Song, Artist and Playlist classes; store them in a singleton music library, record plays and reject additions beyond the
+playlist limit.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Artist(val name: String)
+class Song(val title: String, val artist: Artist)
+class Playlist(val name: String, val limit: Int) {
+  require(limit > 0, "Playlist limit must be positive")
+  private var songs = Vector.empty[Song]
+  def add(song: Song): Unit = {
+    if (songs.size >= limit) throw new PlaylistFullException
+    songs :+= song
+  }
+  def contains(song: Song): Boolean = songs.contains(song)
+  def titles: String = songs.map(_.title).mkString(", ")
+}
+case class PlayHistory(song: String, artist: String)
+class PlaylistFullException extends Exception("Playlist is full")
+object MusicLibrary {
+  private var artists = Vector.empty[Artist]
+  private var songs = Vector.empty[Song]
+  private var playlists = Vector.empty[Playlist]
+  private var history = Vector.empty[PlayHistory]
+  def addArtist(a: Artist): Unit = { artists :+= a }
+  def addSong(s: Song): Unit = { songs :+= s }
+  def addPlaylist(p: Playlist): Unit = { playlists :+= p }
+  def play(playlist: Playlist, song: Song): Unit = {
+    require(playlists.contains(playlist), "Playlist not registered")
+    require(songs.contains(song) && playlist.contains(song), "Song not in playlist")
+    history :+= PlayHistory(song.title, song.artist.name)
+    println(s"Playing: ${song.title} by ${song.artist.name}")
+  }
+  def summary(): Unit = println(s"Library: ${artists.size} artist, " +
+    s"${songs.size} songs, ${playlists.size} playlist; plays: ${history.size}")
+}
+object Main extends App {
+  val artist = new Artist("Asha")
+  val one = new Song("Morning Tune", artist)
+  val two = new Song("Evening Tune", artist)
+  val extra = new Song("Extra Tune", artist)
+  val playlist = new Playlist("Favorites", 2)
+  MusicLibrary.addArtist(artist)
+  List(one, two, extra).foreach(MusicLibrary.addSong)
+  MusicLibrary.addPlaylist(playlist)
+  playlist.add(one); playlist.add(two)
+  println(s"Favorites: ${playlist.titles}")
+  MusicLibrary.play(playlist, one)
+  try playlist.add(extra)
+  catch { case e: PlaylistFullException => println(s"Error: ${e.getMessage}") }
+  MusicLibrary.summary()
+}
+EXPECTED OUTPUT
+Favorites: Morning Tune, Evening Tune
+Playing: Morning Tune by Asha
+Error: Playlist is full
+Library: 1 artist, 3 songs, 1 playlist; plays: 1
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 4
+PROJECT 03 OF 15 | Q3 - School Timetable Generator
+PROJECT REQUIREMENT
+Create Teacher, Room and Period classes, scheduled-lesson records and a singleton scheduler that separately detects teacher
+and room conflicts.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Teacher(val name: String)
+class Room(val number: String)
+class Period(val number: Int)
+case class ScheduledLesson(subject: String, teacher: Teacher,
+                            room: Room, period: Period)
+class TimetableConflict(message: String) extends Exception(message)
+object TimetableScheduler {
+  private var lessons = Vector.empty[ScheduledLesson]
+  def add(lesson: ScheduledLesson): Unit = {
+    require(lesson.period.number > 0, "Invalid period")
+    val sameTime = lessons.filter(_.period.number == lesson.period.number)
+    if (sameTime.exists(_.teacher.name == lesson.teacher.name))
+      throw new TimetableConflict("Teacher double-booked")
+    if (sameTime.exists(_.room.number == lesson.room.number))
+      throw new TimetableConflict("Room double-booked")
+    lessons :+= lesson
+    println(s"Scheduled ${lesson.subject} in ${lesson.room.number}")
+  }
+}
+object Main extends App {
+  val meera = new Teacher("Meera")
+  val ravi = new Teacher("Ravi")
+  val p1 = new Period(1)
+  TimetableScheduler.add(ScheduledLesson("Math", meera, new Room("A101"), p1))
+  TimetableScheduler.add(ScheduledLesson("Science", ravi, new Room("B202"), p1))
+  try TimetableScheduler.add(ScheduledLesson("English", meera, new Room("C303"), p1))
+  catch { case e: TimetableConflict => println(s"Error: ${e.getMessage}") }
+  try TimetableScheduler.add(ScheduledLesson("History", new Teacher("Neha"),
+    new Room("A101"), p1))
+  catch { case e: TimetableConflict => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Scheduled Math in A101
+Scheduled Science in B202
+Error: Teacher double-booked
+Error: Room double-booked
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 5
+PROJECT 04 OF 15 | Q4 - Airline Booking System
+PROJECT REQUIREMENT
+Represent flights, passengers, seats and booking records; assign free seats through a singleton and raise a custom exception
+when the flight is full.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Flight(val code: String, val seats: Vector[Seat])
+class Passenger(val name: String)
+class Seat(val number: String)
+case class Booking(flight: Flight, passenger: Passenger, seat: Seat)
+class OverbookingException extends Exception("Flight is fully booked")
+object ReservationSystem {
+  private var bookings = Vector.empty[Booking]
+  def book(flight: Flight, passenger: Passenger): Booking = {
+    require(flight.seats.map(_.number).distinct.size == flight.seats.size,
+      "Duplicate seat numbers")
+    val taken = bookings.filter(_.flight.code == flight.code).map(_.seat.number)
+    val free = flight.seats.find(s => !taken.contains(s.number))
+    if (free.isEmpty) throw new OverbookingException
+    val booking = Booking(flight, passenger, free.get)
+    bookings :+= booking
+    println(s"${passenger.name} assigned seat ${booking.seat.number}")
+    booking
+  }
+}
+object Main extends App {
+  val flight = new Flight("AI101", Vector(new Seat("1A"), new Seat("1B")))
+  ReservationSystem.book(flight, new Passenger("Riya"))
+  ReservationSystem.book(flight, new Passenger("Kabir"))
+  try ReservationSystem.book(flight, new Passenger("Neha"))
+  catch { case e: OverbookingException => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Riya assigned seat 1A
+Kabir assigned seat 1B
+Error: Flight is fully booked
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 6
+PROJECT 05 OF 15 | Q5 - Warehouse Stock Tracker
+PROJECT REQUIREMENT
+Create Item, Bin and Shipment classes; log stock movements in a singleton warehouse and reject missing items or stock
+deductions below zero.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Item(val sku: String, val name: String)
+class Bin(val code: String)
+class Shipment(val id: String)
+case class StockMovement(sku: String, binCode: String,
+                         quantity: Int, shipmentId: String)
+class MissingItem extends Exception("Item not found")
+class NegativeStock extends Exception("Insufficient stock")
+object Warehouse {
+  private val quantities = scala.collection.mutable.Map.empty[(String, String), Int]
+  private var movements = Vector.empty[StockMovement]
+  def receive(item: Item, bin: Bin, shipment: Shipment, qty: Int): Unit = {
+    require(qty > 0, "Quantity must be positive")
+    val key = (item.sku, bin.code)
+    quantities(key) = quantities.getOrElse(key, 0) + qty
+    movements :+= StockMovement(item.sku, bin.code, qty, shipment.id)
+    println(s"Received $qty ${item.name} in bin ${bin.code}")
+  }
+  def dispatch(item: Item, bin: Bin, shipment: Shipment, qty: Int): Unit = {
+    val key = (item.sku, bin.code)
+    if (!quantities.contains(key)) throw new MissingItem
+    if (qty <= 0 || quantities(key) < qty) throw new NegativeStock
+    quantities(key) -= qty
+    movements :+= StockMovement(item.sku, bin.code, -qty, shipment.id)
+    println(s"Dispatched $qty; remaining ${quantities(key)}")
+  }
+}
+object Main extends App {
+  val pens = new Item("P01", "Pens")
+  val order = new Shipment("S001")
+  val bin = new Bin("A1")
+  Warehouse.receive(pens, bin, order, 10)
+  Warehouse.dispatch(pens, bin, order, 4)
+  try Warehouse.dispatch(pens, bin, order, 9)
+  catch { case e: NegativeStock => println(s"Error: ${e.getMessage}") }
+  try Warehouse.dispatch(new Item("X", "Missing"), bin, order, 1)
+  catch { case e: MissingItem => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Received 10 Pens in bin A1
+Dispatched 4; remaining 6
+Error: Insufficient stock
+Error: Item not found
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 7
+PROJECT 06 OF 15 | Q7 - Blood Donation Registry
+PROJECT REQUIREMENT
+Model Donor, Donation and BloodBank classes; use donation-record case classes and a singleton registry to verify eligibility
+and maintain blood stock.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Donor(val name: String, val age: Int, val bloodGroup: String)
+class Donation(val donor: Donor, val units: Int)
+class BloodBank(val name: String)
+case class DonationRecord(donorName: String, group: String, units: Int)
+class IneligibleDonor extends Exception("Donor is below 18")
+object DonationRegistry {
+  private val stock = scala.collection.mutable.Map.empty[String, Int]
+  private var records = Vector.empty[DonationRecord]
+  def register(bank: BloodBank, donation: Donation): Unit = {
+    if (donation.donor.age < 18) throw new IneligibleDonor
+    require(donation.donor.age <= 120, "Invalid donor age")
+    require(donation.units > 0, "Units must be positive")
+    val group = donation.donor.bloodGroup
+    stock(group) = stock.getOrElse(group, 0) + donation.units
+    records :+= DonationRecord(donation.donor.name, group, donation.units)
+    println(s"${bank.name}: accepted ${donation.donor.name}")
+  }
+  def available(group: String): Int = stock.getOrElse(group, 0)
+}
+object Main extends App {
+  val bank = new BloodBank("City Blood Bank")
+  DonationRegistry.register(bank, new Donation(new Donor("Amit", 22, "O+"), 1))
+  println(s"O+ stock: ${DonationRegistry.available("O+")} unit")
+  try DonationRegistry.register(bank, new Donation(new Donor("Ravi", 16, "A+"), 1))
+  catch { case e: IneligibleDonor => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+City Blood Bank: accepted Amit
+O+ stock: 1 unit
+Error: Donor is below 18
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 8
+PROJECT 07 OF 15 | Q8 - Public Transport Fare System
+PROJECT REQUIREMENT
+Build Bus, Station and TravelCard classes; apply fare rules via a trait, store trips as case classes and reject invalid or
+insufficient balances.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Bus(val route: String)
+class Station(val name: String, val zone: Int)
+class TravelCard(val id: String, var balance: Int)
+trait FareRule { def fare(from: Station, to: Station): Int }
+class ZoneFare extends FareRule {
+  def fare(from: Station, to: Station): Int =
+    10 + math.abs(from.zone - to.zone) * 5
+}
+case class Trip(bus: Bus, from: Station, to: Station, fare: Int)
+class InvalidBalance extends Exception("Invalid or insufficient balance")
+object TransportSystem {
+  private var trips = Vector.empty[Trip]
+  def travel(bus: Bus, from: Station, to: Station,
+             card: TravelCard, rule: FareRule): Unit = {
+    require(from.zone > 0 && to.zone > 0, "Invalid zone")
+    val cost = rule.fare(from, to)
+    require(cost >= 0, "Invalid fare")
+    if (card.balance < 0 || card.balance < cost) throw new InvalidBalance
+    card.balance -= cost
+    trips :+= Trip(bus, from, to, cost)
+    println(s"${bus.route}: ${from.name} to ${to.name}, fare Rs $cost")
+    println(s"Card balance: Rs ${card.balance}")
+  }
+}
+object Main extends App {
+  val bus = new Bus("B12")
+  val home = new Station("Central", 1)
+  val college = new Station("Campus", 3)
+  val card = new TravelCard("TC1", 30)
+  TransportSystem.travel(bus, home, college, card, new ZoneFare)
+  try TransportSystem.travel(bus, home, college, card, new ZoneFare)
+  catch { case e: InvalidBalance => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+B12: Central to Campus, fare Rs 20
+Card balance: Rs 10
+Error: Invalid or insufficient balance
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 9
+PROJECT 08 OF 15 | Q9 - Online Course Platform
+PROJECT REQUIREMENT
+Create Course, Lesson and Learner classes; manage courses in a singleton catalog, track progress and block locked lessons
+with an exception.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Lesson(val title: String, val order: Int)
+class Course(val title: String, val lessons: Vector[Lesson])
+class Learner(val name: String)
+case class ProgressRecord(learner: Learner, course: Course, completed: Int)
+class LockedLesson extends Exception("Complete the previous lesson first")
+object CourseCatalog {
+  private var courses = Vector.empty[Course]
+  private var records = Vector.empty[ProgressRecord]
+  def addCourse(course: Course): Unit = {
+    require(course.lessons.nonEmpty, "Course needs lessons")
+    require(course.lessons.zipWithIndex.forall { case (lesson, index) =>
+      lesson.order == index + 1 }, "Lessons must be in order")
+    require(!courses.exists(_.title == course.title), "Duplicate course")
+    courses :+= course
+  }
+  def complete(learner: Learner, course: Course, lesson: Lesson): Unit = {
+    if (!courses.contains(course)) throw new IllegalArgumentException("Unknown course")
+    val done = records.find(r => (r.learner eq learner) &&
+      (r.course eq course)).map(_.completed).getOrElse(0)
+    if (done >= course.lessons.size ||
+        !(course.lessons(done) eq lesson))
+      throw new LockedLesson
+    records = records.filterNot(r => (r.learner eq learner) &&
+      (r.course eq course)) :+ ProgressRecord(learner, course, done + 1)
+    println(s"Completed: ${lesson.title}; progress ${done + 1}/${course.lessons.size}")
+  }
+}
+object Main extends App {
+  val intro = new Lesson("Introduction", 1)
+  val basics = new Lesson("Basics", 2)
+  val course = new Course("Scala", Vector(intro, basics))
+  val learner = new Learner("Nina")
+  CourseCatalog.addCourse(course)
+  try CourseCatalog.complete(learner, course, basics)
+  catch { case e: LockedLesson => println(s"Error: ${e.getMessage}") }
+  CourseCatalog.complete(learner, course, intro)
+  CourseCatalog.complete(learner, course, basics)
+}
+EXPECTED OUTPUT
+Error: Complete the previous lesson first
+Completed: Introduction; progress 1/2
+Completed: Basics; progress 2/2
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 10
+PROJECT 09 OF 15 | Q10 - Restaurant Table Booking
+PROJECT REQUIREMENT
+Model DiningTable, Reservation and Guest classes; store booking-slot case classes and prevent time overlaps in a singleton
+manager.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class DiningTable(val number: Int, val seats: Int)
+class Guest(val name: String)
+case class BookingSlot(start: Int, end: Int)
+class Reservation(val table: DiningTable, val guest: Guest,
+                  val slot: BookingSlot)
+class OverlappingBooking extends Exception("Table already booked for this time")
+object BookingManager {
+  private var reservations = Vector.empty[Reservation]
+  def available(table: DiningTable, slot: BookingSlot): Boolean =
+    !reservations.exists(r => r.table.number == table.number &&
+      slot.start < r.slot.end && r.slot.start < slot.end)
+  def reserve(reservation: Reservation): Unit = {
+    require(reservation.slot.start >= 0 && reservation.slot.end <= 24 &&
+      reservation.slot.start < reservation.slot.end, "Invalid time slot")
+    require(reservation.table.seats > 0, "Invalid table capacity")
+    if (!available(reservation.table, reservation.slot))
+      throw new OverlappingBooking
+    reservations :+= reservation
+    println(s"Table ${reservation.table.number}: ${reservation.guest.name} " +
+      s"${reservation.slot.start}:00-${reservation.slot.end}:00")
+  }
+}
+object Main extends App {
+  val table = new DiningTable(3, 4)
+  BookingManager.reserve(new Reservation(table, new Guest("Isha"), BookingSlot(19, 20)))
+  BookingManager.reserve(new Reservation(table, new Guest("Dev"), BookingSlot(20, 21)))
+  try BookingManager.reserve(new Reservation(table, new Guest("Raj"), BookingSlot(19, 21)))
+  catch { case e: OverlappingBooking => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Table 3: Isha 19:00-20:00
+Table 3: Dev 20:00-21:00
+Error: Table already booked for this time
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 11
+PROJECT 10 OF 15 | Q11 - Museum Visitor Tracker
+PROJECT REQUIREMENT
+Define Exhibit, Visitor and Ticket classes; admit visitors through a singleton museum, record visits and enforce its visitor
+capacity.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Exhibit(val name: String)
+class Visitor(val name: String)
+class Ticket(val number: Int, val visitor: Visitor)
+case class VisitLog(ticketId: Int, visitor: String, exhibit: String)
+class CapacityExceeded extends Exception("Museum is full")
+object Museum {
+  private val capacity = 2
+  private var logs = Vector.empty[VisitLog]
+  private var inside = Set.empty[Int]
+  def enter(ticket: Ticket, exhibit: Exhibit): Unit = {
+    require(!inside.contains(ticket.number), "Ticket already used")
+    if (inside.size >= capacity) throw new CapacityExceeded
+    inside += ticket.number
+    logs :+= VisitLog(ticket.number, ticket.visitor.name, exhibit.name)
+    println(s"Ticket ${ticket.number}: ${ticket.visitor.name} -> ${exhibit.name}")
+  }
+  def leave(ticket: Ticket): Unit = { inside -= ticket.number }
+  def visitorCount: Int = inside.size
+}
+object Main extends App {
+  val gallery = new Exhibit("History Gallery")
+  Museum.enter(new Ticket(101, new Visitor("Asha")), gallery)
+  Museum.enter(new Ticket(102, new Visitor("Rohan")), gallery)
+  try Museum.enter(new Ticket(103, new Visitor("Mehul")), gallery)
+  catch { case e: CapacityExceeded => println(s"Error: ${e.getMessage}") }
+  println(s"Visitors admitted: ${Museum.visitorCount}")
+}
+EXPECTED OUTPUT
+Ticket 101: Asha -> History Gallery
+Ticket 102: Rohan -> History Gallery
+Error: Museum is full
+Visitors admitted: 2
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 12
+PROJECT 11 OF 15 | Q13 - Hotel Housekeeping Scheduler
+PROJECT REQUIREMENT
+Model Room, Staff and Task classes, create cleaning-job case classes and assign tasks using a singleton that checks staff
+availability.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Room(val number: Int)
+class Staff(val name: String, var available: Boolean)
+class Task(val description: String)
+case class CleaningJob(room: Room, staff: Staff, task: Task)
+class StaffUnavailable extends Exception("Staff member unavailable")
+object HousekeepingScheduler {
+  private var jobs = Vector.empty[CleaningJob]
+  def assign(job: CleaningJob): Unit = {
+    if (!job.staff.available || jobs.exists(_.staff eq job.staff))
+      throw new StaffUnavailable
+    job.staff.available = false
+    jobs :+= job
+    println(s"${job.staff.name}: ${job.task.description} in room ${job.room.number}")
+  }
+  def finish(staff: Staff): Unit = {
+    require(jobs.exists(_.staff eq staff), "No assigned task")
+    jobs = jobs.filterNot(_.staff eq staff)
+    staff.available = true
+  }
+}
+object Main extends App {
+  val priya = new Staff("Priya", true)
+  val cleaning = new Task("Clean and sanitize")
+  HousekeepingScheduler.assign(CleaningJob(new Room(101), priya, cleaning))
+  try HousekeepingScheduler.assign(CleaningJob(new Room(102), priya, cleaning))
+  catch { case e: StaffUnavailable => println(s"Error: ${e.getMessage}") }
+  HousekeepingScheduler.finish(priya)
+  HousekeepingScheduler.assign(CleaningJob(new Room(102), priya, cleaning))
+}
+EXPECTED OUTPUT
+Priya: Clean and sanitize in room 101
+Error: Staff member unavailable
+Priya: Clean and sanitize in room 102
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 13
+PROJECT 12 OF 15 | Q14 - Water Usage Monitor
+PROJECT REQUIREMENT
+Define Meter, Household and BillingCycle classes and reading case classes; compute water bills via a singleton and reject
+negative meter readings.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Meter(val id: String)
+class Household(val owner: String, val meter: Meter)
+class BillingCycle(val month: String)
+case class Reading(meterId: String, units: Int)
+class InvalidReading extends Exception("Water reading cannot be negative")
+object WaterUtility {
+  private val pricePerUnit = 8
+  def bill(household: Household, cycle: BillingCycle, reading: Reading): Int = {
+    if (reading.units < 0) throw new InvalidReading
+    require(reading.units <= Int.MaxValue / pricePerUnit, "Reading too large")
+    require(reading.meterId == household.meter.id, "Meter mismatch")
+    println(s"${household.owner}, ${cycle.month}: ${reading.units} units")
+    reading.units * pricePerUnit
+  }
+}
+object Main extends App {
+  val home = new Household("Sharma", new Meter("WM20"))
+  val cycle = new BillingCycle("October")
+  println(s"Bill: Rs ${WaterUtility.bill(home, cycle, Reading("WM20", 15))}")
+  try WaterUtility.bill(home, cycle, Reading("WM20", -3))
+  catch { case e: InvalidReading => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Sharma, October: 15 units
+Bill: Rs 120
+Error: Water reading cannot be negative
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 14
+PROJECT 13 OF 15 | Q16 - Gym Equipment Booking
+PROJECT REQUIREMENT
+Build Machine, Member and Session classes and time-slot case classes; use a singleton system to prevent simultaneous
+bookings of one machine.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Machine(val id: String, val name: String)
+class Member(val name: String)
+class Session(val activity: String, val member: Member)
+case class TimeSlot(hour: Int)
+case class MachineBooking(machine: Machine, session: Session, slot: TimeSlot)
+class DoubleBooking extends Exception("Machine already reserved")
+object GymBookingSystem {
+  private var bookings = Vector.empty[MachineBooking]
+  def book(booking: MachineBooking): Unit = {
+    require(booking.slot.hour >= 0 && booking.slot.hour < 24, "Invalid hour")
+    if (bookings.exists(b => b.machine.id == booking.machine.id &&
+        b.slot == booking.slot)) throw new DoubleBooking
+    bookings :+= booking
+    println(s"${booking.session.member.name}: ${booking.session.activity} " +
+      s"on ${booking.machine.name} at ${booking.slot.hour}:00")
+  }
+}
+object Main extends App {
+  val machine = new Machine("M01", "Treadmill")
+  GymBookingSystem.book(MachineBooking(machine,
+    new Session("Cardio", new Member("Aman")), TimeSlot(7)))
+  try GymBookingSystem.book(MachineBooking(machine,
+    new Session("Cardio", new Member("Tina")), TimeSlot(7)))
+  catch { case e: DoubleBooking => println(s"Error: ${e.getMessage}") }
+  GymBookingSystem.book(MachineBooking(machine,
+    new Session("Cardio", new Member("Tina")), TimeSlot(8)))
+}
+EXPECTED OUTPUT
+Aman: Cardio on Treadmill at 7:00
+Error: Machine already reserved
+Tina: Cardio on Treadmill at 8:00
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 15
+PROJECT 14 OF 15 | Q18 - Quiz Application
+PROJECT REQUIREMENT
+Build Question, Quiz and Participant classes; represent answers with case classes, score with a singleton and reject invalid
+answer formats.
+Status: Corrected
+CORRECTED SCALA PROGRAM
+ class Question(val text: String, val correct: String)
+class Quiz(val questions: Vector[Question])
+class Participant(val name: String)
+case class Answer(questionIndex: Int, choice: String)
+class InvalidAnswer extends Exception("Invalid answer format")
+object QuizScorer {
+  def score(quiz: Quiz, answers: List[Answer]): Int = {
+    if (answers.size != quiz.questions.size ||
+        answers.map(_.questionIndex).distinct.size != answers.size)
+      throw new InvalidAnswer
+    answers.map { answer =>
+      if (answer.questionIndex < 0 || answer.questionIndex >= quiz.questions.size ||
+          !Set("A", "B", "C", "D").contains(answer.choice))
+        throw new InvalidAnswer
+      if (quiz.questions(answer.questionIndex).correct == answer.choice) 1 else 0
+    }.sum
+  }
+}
+object Main extends App {
+  val quiz = new Quiz(Vector(new Question("2 + 2?", "B"),
+                              new Question("Scala runs on?", "A")))
+  val player = new Participant("Nina")
+  val answers = List(Answer(0, "B"), Answer(1, "A"))
+  println(s"${player.name} scored ${QuizScorer.score(quiz, answers)}/2")
+  try QuizScorer.score(quiz, List(Answer(0, "X"), Answer(1, "A")))
+  catch { case e: InvalidAnswer => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Nina scored 2/2
+Error: Invalid answer format
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 16
+PROJECT 15 OF 15 | Q20 - Greenhouse Climate Controller
+PROJECT REQUIREMENT
+Create Sensor, Zone and Controller classes, a ControlAction trait and climate-reading case classes; reject unsafe temperature
+or humidity values.
+Status: Correct
+CORRECTED SCALA PROGRAM
+ class Sensor(val id: String)
+class Zone(val name: String, val sensor: Sensor)
+trait ControlAction { def execute(): String }
+class StartFan extends ControlAction {
+  def execute(): String = "Fan ON"
+}
+class KeepStable extends ControlAction {
+  def execute(): String = "Climate stable"
+}
+case class ClimateReading(sensorId: String, temperature: Int, humidity: Int)
+class ClimateOutOfRange extends Exception("Climate value out of range")
+class Controller(val zone: Zone) {
+  def check(reading: ClimateReading): Unit = {
+    require(reading.sensorId == zone.sensor.id, "Wrong sensor")
+    if (reading.temperature < 10 || reading.temperature > 40 ||
+        reading.humidity < 0 || reading.humidity > 100)
+      throw new ClimateOutOfRange
+    val action: ControlAction =
+      if (reading.temperature > 30 || reading.humidity > 80) new StartFan
+      else new KeepStable
+    println(s"${zone.name} (${zone.sensor.id}): " +
+      s"${reading.temperature} C, ${reading.humidity}%")
+    println(action.execute())
+  }
+}
+object Main extends App {
+  val controller = new Controller(new Zone("Zone A", new Sensor("S01")))
+  controller.check(ClimateReading("S01", 32, 65))
+  try controller.check(ClimateReading("S01", 48, 65))
+  catch { case e: ClimateOutOfRange => println(s"Error: ${e.getMessage}") }
+}
+EXPECTED OUTPUT
+Zone A (S01): 32 C, 65%
+Fan ON
+Error: Climate value out of range
+
+K.R. MANGALAM UNIVERSITY  |  SEC040
+PAGE 17
+FINAL VERIFICATION SUMMARY
+The table keeps the workbook project number and the original source question number separate.
+Workbook / Source
+Code
+Logic
+Output
+Status
+01 / Q1
+Correct
+Correct
+Matches expected
+Reviewed
+02 / Q2
+Fixed
+Fixed
+Matches expected
+Reviewed
+03 / Q3
+Fixed
+Fixed
+Matches expected
+Reviewed
+04 / Q4
+Fixed
+Fixed
+Matches expected
+Reviewed
+05 / Q5
+Fixed
+Fixed
+Matches expected
+Reviewed
+06 / Q7
+Fixed
+Fixed
+Matches expected
+Reviewed
+07 / Q8
+Fixed
+Fixed
+Matches expected
+Reviewed
+08 / Q9
+Fixed
+Fixed
+Matches expected
+Reviewed
+09 / Q10
+Fixed
+Fixed
+Matches expected
+Reviewed
+10 / Q11
+Fixed
+Fixed
+Matches expected
+Reviewed
+11 / Q13
+Fixed
+Fixed
+Matches expected
+Reviewed
+12 / Q14
+Fixed
+Fixed
+Matches expected
+Reviewed
+13 / Q16
+Fixed
+Fixed
+Matches expected
+Reviewed
+14 / Q18
+Fixed
+Fixed
+Matches expected
+Reviewed
+15 / Q20
+Correct
+Correct
+Matches expected
+Reviewed
+Verification note: The expected output has been checked against the program control flow and sample inputs. This environment does
+not have a Scala compiler installed, so live compilation and execution were not performed. Run each source separately as Main.scala
+under Scala 2.13 or Scala 3 for a final environment-specific compilation check.

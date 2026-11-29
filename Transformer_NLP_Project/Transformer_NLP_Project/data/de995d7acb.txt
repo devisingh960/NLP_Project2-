@@ -1,0 +1,293 @@
+ACADEMIC SOLUTIONS • NATURAL LANGUAGE PROCESSING
+NLP Assignment 2: Technical Solutions Manual
+Detailed answers, theoretical formulations, pipeline designs, and numerical step-by-step evaluations.
+Question 1: Ambiguity and Challenges in Speech/Text NLP Foundations
+"I saw the man with the telescope." Identify the NLP issue, why human language is diﬃcult to interpret, and provide two
+other challenges.
+Core NLP Issue: Syntactic Ambiguity (Prepositional Phrase Attachment Problem). The prepositional phrase "with
+the telescope" can syntactically attach either to:
+Verb Phrase (VP-attachment): saw [the man] [with the telescope] →  The speaker used a telescope
+as the instrument of observation.
+Noun Phrase (NP-attachment): saw [the man with the telescope] →  The man was holding or
+possessing the telescope.
+Why Human Language is Diﬃcult for Computers: Unlike formal programming languages with strictly deterministic
+Context-Free Grammars (CFGs), human language is inherently stochastic, context-dependent, and non-literal.
+Humans infer meaning via world knowledge, commonsense reasoning, and situational context, whereas
+computers initially process text as discrete, ungrounded symbolic tokens without inherent semantics.
+Two Additional NLP Challenges:
+Lexical Polysemy & Homonymy: A single word carries multiple distinct senses (e.g., "bank" as a ﬁnancial
+institution vs. a riverbank), requiring Word Sense Disambiguation (WSD).
+Pragmatics, Sarcasm & Figurative Language: Statements where literal surface semantics contradict intended
+speaker meaning (e.g., "Oh great, another delay!" expressing extreme dissatisfaction).
+Question 2: Complaint Classiﬁcation with Small Labelled Datasets Classiﬁcation • Low Resource
+Scenario: Classify into 4 categories (Delivery, Payment, Product, Return) under data scarcity.
+Approach 1: Pre-trained Transformer Transfer Learning with Few-Shot Fine-Tuning
+Utilize a pre-trained contextual model (e.g., RoBERTa-base or DeBERTa-v3) pre-trained on massive corpora.
+Freeze base layers and train only the classiﬁcation head with high dropout (0.3) and AdamW with a small learning
+rate (2e-5), or employ parameter-eﬃcient ﬁne-tuning (PEFT/LoRA) to prevent overﬁtting.
+Approach 2: Zero-Shot / Few-Shot In-Context Prompting via Large Language Models
+Construct structured prompts specifying class taxonomies and operational deﬁnitions, feeding 2–3
+demonstrations per class (few-shot exemplars). The LLM leverages latent world knowledge to classify incoming
+queries without weight updates.
+Key Architectural Differences:
+Dimension Transfer Learning (PEFT / Fine-Tuning) Zero/Few-Shot In-Context Prompting
+Computational
+Footprint
+Requires training phase; lightweight
+inference (110M params).
+Zero local training; relies on large inference
+runtime (7B+ params).
+Latency & Cost Ultra-low latency (<15ms per request), zero API cost. Higher latency (>300ms) and ongoing per- token inference cost.
+Domain Adaptation Weights adapt directly to company-speciﬁc jargon. Guided strictly by prompt instructions and contextual examples.
+Question 3: News Article Topic Classiﬁcation (NB vs. SVM) Algorithms • Text Classiﬁcation
+Selected Approach: Support Vector Machine (SVM) with Linear Kernel over TF-IDF Representations.
+Working Mechanism: News articles are tokenized, n-gram vectorized, and normalized into high-dimensional TF-IDF
+NLP Assignment 2 Solutions • Core Foundations Page 1 of 6
+Question 4: Discourse Context & Neural Memory in Dialogues Dialogue • Transformers
+User: "I ordered a laptop yesterday." →  User: "It arrived today, but it is damaged."
+1. Role of Context in the Conversation:
+Anaphora / Coreference Resolution: The pronoun "It" in turn 2 refers back to the antecedent noun phrase "a
+laptop" introduced in turn 1. Without turn 1, "It" is ungrounded.
+Temporal & State Tracking: Synthesizes a temporal state sequence: Order placed (yesterday) →  Delivery
+fulﬁlled (today) →  Issue encountered (damaged item condition), establishing intent for a refund or replacement.
+2. Neural Network Architecture: Transformer with Multi-Head Self-Attention
+While Recurrent Neural Networks (LSTMs/GRUs) maintain a sequential hidden state vector ht = f(ht-1, xt),
+they suffer from recency bias and information bottlenecks across extended multi-turn dialogs. A Transformer
+Encoder natively handles context via Scaled Dot-Product Self-Attention:
+Attention(Q, K, V) = softmax( (Q KT) / √dk ) V
+When computing attention weights for token "It", queries (Q) directly attend to the keys (K) of "laptop" from
+the prior utterance across all attention heads simultaneously, creating an explicit semantic reference bridge
+regardless of token distance.
+Question 5: Data Augmentation for Small & Noisy E-Commerce Datasets Data Engineering
+Problem: Only 2,000 reviews with typos, slang, and repetitions. Need synthetic expansion.
+Technique 1: Round-Trip Translation (Back-Translation)
+Translates text from source language (English) to intermediate pivot languages (e.g., German, French) and back to
+English using neural machine translation (NMT). Preserves underlying semantics while restructuring syntax and
+standardizing idioms.
+Original: "The screen is gr8 but battery drains so fast!"
+Augmented: "The display is great, but the battery runs down very quickly."
+Technique 2: Contextual Word Insertion/Substitution via Masked Language Models (MLM)
+Randomly replaces or inserts non-sentiment words with [MASK] and samples plausible replacements using
+BERT/RoBERTa. Guarantees contextual semantic consistency.
+Original: "The delivery arrived ahead of time." →  "The delivery arrived [MASK] of time."
+Augmented: "The package arrived ahead of schedule."
+Technique 3: Controlled Noise Injection & Synonym Replacement (EDA)
+Applies Easy Data Augmentation: replaces descriptive adjectives with synonyms using WordNet while injecting
+typical keyboard layout typos (simulating the noisy distribution).
+Original: "Customer support was terrible and slow."
+Augmented: "Customer service was dreadful and sluggish."
+Question 6: Multilingual NLP Pipeline Challenges (EN, HI, AR, JA) Multilingual NLP
+Linguistic Challenges Across the Target Languages:
+Language Primary Structural & Orthographic Challenges
+English (EN) Analytical grammar, whitespace-delimited words, compounding, slang/typos.
+Hindi (HI) Devanagari script, complex conjunct characters (ligatures), rich inﬂectional morphology, free word order (SOV default), code-mixing (Hinglish).
+Arabic (AR) Right-to-Left (RTL) script, non-concatenative root-and-pattern morphology, diacritic omissions, clitic attachments (prepositions attached to nouns).
+Japanese
+(JA)
+Script lacking word boundaries (no spaces), mixing three writing systems (Kanji, Hiragana,
+Katakana), heavy context-dependent honoriﬁcs.
+NLP Assignment 2 Solutions • Context, Augmentation & Multilingual Page 2 of 6
+Question 7: Text Extraction & Preprocessing Pipeline Design Data Engineering • Pipeline
+Design a pipeline for web reviews with HTML, emojis, special characters, inconsistent Unicode, typos, and irregular
+spacing.
+Stage
+# Pipeline Phase Technique & Tools Operational Function
+01
+HTML
+Stripping &
+Decoding
+BeautifulSoup4 / lxml,
+html.unescape()
+Extracts inner text; resolves entities (e.g.,
+&amp; →  &).
+02 Unicode Normalization unicodedata.normalize('NFKC', text) Standardizes composite glyphs, full-width characters, and ligatures.
+03 Emoji Processing emoji.demojize() or Regex Translation Converts emojis to descriptive tokens (e.g., 😍  → :smiling_face_with_heart_eyes:).
+04 Regex Noise Removal Regular Expressions (re.sub) Strips tracking URLs, rogue control characters, and non-semantic symbols.
+05
+Spelling &
+Slang
+Correction
+SymSpell / Peter Norvig Spellchecker Fixes typographical errors via Damerau- Levenshtein distance algorithms.
+06 Whitespace Normalization " ".join(text.split()) Collapses repeated tabs, returns, and multi- spaces into single spaces.
+07 Tokenization & Lowercasing NLTK / spaCy Rule-based Tokenizer Emits lowercase standardized token sequence ready for embedding.
+Questions 8 & 9: Segmentation, Tokenization, Corpus & Vocabulary Numerical / Applied
+Reviews: R1: "The phone is excellent." • R2: "The phone battery is excellent." • R3: "The phone battery lasts long."
+1. Sentence Segmentation: Identiﬁes boundary punctuations (., !, ?). Each input string represents exactly one
+grammatical sentence:
+S1: ["The phone is excellent."]
+S2: ["The phone battery is excellent."]
+S3: ["The phone battery lasts long."]
+2. Word Tokenization (with case-normalization and punctuation stripping):
+T1: ["the", "phone", "is", "excellent"]
+T2: ["the", "phone", "battery", "is", "excellent"]
+T3: ["the", "phone", "battery", "lasts", "long"]
+3. Corpus Creation: The collection of all processed review documents: C = {T1, T2, T3}, comprising 14 total
+token occurrences.
+4. Vocabulary Construction: The set of unique, distinct types present across the corpus:
+V = {"the", "phone", "is", "excellent", "battery", "lasts", "long"}   (Size: |V| = 7)
+Why Vocabulary is Required: Mathematical algorithms cannot operate directly on raw strings. A ﬁxed vocabulary
+creates a deterministic bidirectional mapping (Index ↔  Token), bounding the dimensional space of vector
+representations and managing Out-Of-Vocabulary (OOV) tokens.
+Question 10: Discrete Feature Representation vs. Word2Vec Embeddings
+Identiﬁed Representation: Bag-of-Words (BoW) / Term Frequency Vector Representation.
+Working Example: Given vocabulary V = ["cat", "dog", "runs"], the document "dog runs dog" is
+NLP Assignment 2 Solutions • Pipeline, Tokenization & Embeddings Page 3 of 6
+Question 11: N-gram Language Modeling & History Scaling Statistical NLP
+Predictive text prompt: "I want to book a ___". Explain Unigram, Bigram, Trigram, and the impact of increasing N.
+N-gram Formulations for Predicting Next Word w:
+Unigram (N=1): Ignores history. Selects the word with highest global probability: P(w) = Count(w) /
+Ntotal. (e.g., might predict "the" or "ﬂight" regardless of preceding words).
+Bigram (N=2): Conditions strictly on the immediately preceding token ("a"): P(w | "a") = Count("a", w)
+/ Count("a"). (e.g., predicts common singular nouns: "hotel", "car", "ticket").
+Trigram (N=3): Conditions on the preceding two tokens ("book", "a"): P(w | "book a") = Count("book
+a", w) / Count("book a"). (e.g., speciﬁcally predicts domain actions: "ﬂight", "room", "table").
+Trade-offs When Value of N is Increased:
+Context Sensitivity & Perplexity: Higher N preserves richer syntactic and topical dependencies, producing
+more ﬂuent, coherent text predictions.
+Data Sparsity & Zero Probability: Parameter space grows exponentially as |V|N. Many valid N-grams never
+appear in training data (Count = 0), necessitating advanced smoothing (Kneser-Ney, Good-Turing) or backoff
+models.
+Question 12 (Numerical): Vocabulary Construction & Integer Encoding Numerical Problem
+Corpus: "I like NLP" • "I like Python" • "I love NLP". Construct vocab, assign IDs, and represent "I like NLP".
+Step 1: Extract Distinct Word Types: Unique words = {I, like, NLP, Python, love}.
+Step 2: Assign Unique Integer IDs (Alphabetical Indexing):
+Word Token Assigned Integer ID
+I 1
+like 2
+love 3
+NLP 4
+Python 5
+Step 3: Encoded Representation of "I like NLP":
+"I" →  1,   "like" →  2,   "NLP" →  4
+Sequential Integer Array Representation: [1, 2, 4]
+Question 13 (Numerical): Bag-of-Words Vector Construction Numerical Problem
+D1: "NLP is useful and NLP is interesting" • D2: "NLP is useful". Vocab: [NLP, is, useful, and, interesting].
+Count Frequencies across Deﬁned Vocabulary Vector:
+Document NLP is useful and interesting Constructed BoW Vector
+D1 2 2 1 1 1 [2, 2, 1, 1, 1]
+D2 1 1 1 0 0 [1, 1, 1, 0, 0]
+Question 14: Overﬁtting in Deep Learning with Small Datasets Deep Learning • Regularization
+Identiﬁed Problem: Model Overﬁtting (High Generalization Variance). High-capacity neural networks memorize
+spurious noise patterns rather than generalizable sentiment features.
+NLP Assignment 2 Solutions • N-Grams, BoW & Overﬁtting Page 4 of 6
+Question 15: End-to-End Enterprise NLP Project Architecture System Design • Production Architecture
+Design a complete production NLP pipeline for understanding customer queries, classifying intents, and generating
+responses.
+A production-grade conversational intent resolution and response system follows a phased lifecycle across data,
+modeling, generation, and deployment:
+Phase Pipeline Stage Core Methodologies & Technologies Input →  Output Artifact
+Phase
+1
+Data Acquisition &
+Ingestion
+CRM export, support ticket scraping,
+automated transcription of voice calls.
+Raw unstructured text →
+Validated JSON datastore.
+Phase
+2
+Data Cleansing &
+Preprocessing
+Unicode normalization, PII masking (names,
+cards via SpaCy NER), spelling correction.
+Noisy customer text →
+Sanitized, anonymized
+utterances.
+Phase
+3
+Subword Tokenization
+& Representation
+Byte-Pair Encoding (BPE) / WordPiece
+tokenizers; Dense contextual embedding
+generation.
+Sanitized strings →  Token ID
+arrays & 768-d tensor
+embeddings.
+Phase
+4
+Intent Classiﬁcation &
+Slot Extraction
+Joint BERT-based NLU model (intent
+classiﬁcation head + BiLSTM-CRF entity
+slot tagger).
+Tensor embedding →  Predicted
+intent class & structured
+parameter slots.
+Phase
+5
+Dialogue Management
+& Response Engine
+Hybrid Architecture: Deterministic business-
+logic templates or Retrieval-Augmented
+Generation (RAG).
+Intent & Slot data →  Policy-
+approved, contextually accurate
+response.
+Phase
+6
+Evaluation & Oﬄine
+Validation
+Intent metrics (F1-score, Confusion Matrix);
+Generation metrics (ROUGE-L, BLEU,
+Human Faithfulness).
+Trained candidate weights →
+Performance veriﬁcation report.
+Phase
+7
+Production Serving &
+Monitoring
+ONNX Runtime / TensorRT containerization,
+FastAPI / gRPC microservices, drift
+monitoring.
+Candidate model →  Deployed
+API with real-time latency & drift
+tracking.
+Detailed Architecture Component Breakdown:
+Intent & Slot Coupling: An utterance like "Please cancel my order #9821" is processed simultaneously: Intent
+Head outputs order_cancellation (softmax probability 0.98), while the Token Entity Classiﬁer ﬂags #9821
+as B-OrderID.
+Grounded Response Generation: The dialogue manager checks backend databases via internal APIs. If the
+order has not shipped, it calls an API and returns a templated or RAG-synthesized response ensuring zero
+hallucination.
+Continuous Learning Loop: Queries with low softmax conﬁdence (<0.65) are automatically routed to human
+customer agents, logged into an active-learning bucket, annotated, and incorporated into weekly retraining
+cycles.
+NLP Assignment 2 Solutions • Production NLP Architecture Page 5 of 6
+Question 16 (Numerical): Term Frequency - Inverse Document Frequency
+(TF-IDF)
+Numerical • Information
+Retrieval
+Corpus: D1: "NLP is exciting." • D2: "Deep learning improves NLP tasks." • D3: "NLP uses machine learning techniques."
+Calculate TF, IDF, and TF-IDF for term "NLP". Explain beneﬁts and one critical limitation.
+Step 1: Document Token Lengths & Raw Occurrences:
+Document 1 (D1): ["NLP", "is", "exciting"] →  Total Words: 3, Count("NLP") = 1
+Document 2 (D2): ["Deep", "learning", "improves", "NLP", "tasks"] →  Total Words: 5,
+Count("NLP") = 1
+Document 3 (D3): ["NLP", "uses", "machine", "learning", "techniques"] →  Total Words: 5,
+Count("NLP") = 1
+Total Documents in Corpus: N = 3
+Document Frequency of "NLP": DF("NLP") = 3 (appears in D1, D2, and D3)
+Step 2: Term Frequency (TF) Calculation: TF(t, d) = ft,d / |d|
+TF("NLP", D1) = 1 / 3 ≈ 0.3333
+TF("NLP", D2) = 1 / 5 = 0.2000
+TF("NLP", D3) = 1 / 5 = 0.2000
+Step 3: Inverse Document Frequency (IDF) Calculation:
+Standard Textbook Formulation: IDF(t, D) = log10(N / DF(t))
+IDF("NLP", Corpus) = log10(3 / 3) = log10(1) = 0
+(Note: In smoothed formulations such as Scikit-Learn: ln((1 + N)/(1 + DF)) + 1 = ln(4/4) + 1 =
+1.0)
+Step 4: Final TF-IDF Values (using Standard Formulation): TF-IDF = TF × IDF
+Document TF ("NLP") IDF ("NLP") [Standard] TF-IDF Score [Standard] TF-IDF [Smoothed Sklearn]
+D1 1/3 ≈ 0.3333 log10(1) = 0 0.0000 0.3333 × 1.0 = 0.3333
+D2 1/5 = 0.2000 log10(1) = 0 0.0000 0.2000 × 1.0 = 0.2000
+D3 1/5 = 0.2000 log10(1) = 0 0.0000 0.2000 × 1.0 = 0.2000
+Machine Learning Utility of TF-IDF:
+TF-IDF ﬁlters out non-informative high-frequency stop-words (e.g., "is", "the", "and") while amplifying terms that are
+discriminative markers of speciﬁc documents. In our calculation, because "NLP" occurs in 100% of documents in
+this small corpus, its standard IDF drops to 0, correctly identifying it as non-discriminative within this speciﬁc
+corpus.
+Key Limitation: Complete Disregard for Word Order and Semantic Context
+TF-IDF treats documents as an unordered bag-of-words. It cannot capture syntactic role reversal (e.g., "dog bit
+man" vs. "man bit dog" yield identical vectors), nor can it recognize synonyms (e.g., "physician" and "doctor" receive
+completely independent, orthogonal feature dimensions).
+NLP Assignment 2 Solutions • TF-IDF Calculation & Review Complete Page 6 of 6

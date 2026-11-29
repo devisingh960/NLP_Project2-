@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResearchMate AI | Intelligence Workspace</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#090d18;--panel:#111827;--line:#263247;--muted:#9aabc5;--white:#f5f7ff;--purple:#805cff;--blue:#398bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,Segoe UI,Arial,sans-serif}
+.layout{display:flex;min-height:100vh}.sidebar{width:245px;background:#0d1422;border-right:1px solid var(--line);padding:25px 17px;position:fixed;inset:0 auto 0 0}
+.logo{font-size:21px;font-weight:800;margin:5px 8px 35px}.logo span{color:#987cff}.nav{display:block;width:100%;text-align:left;padding:14px;margin:7px 0;border:0;border-radius:11px;background:transparent;color:#b5c4db;font-size:15px;cursor:pointer}.nav.active,.nav:hover{background:#222b40;color:white}
+.main{margin-left:245px;padding:30px 36px;width:calc(100% - 245px);max-width:1600px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.muted{color:var(--muted)}h1{font-size:27px;margin:0 0 8px}h2{font-size:18px;margin:0 0 18px}
+.pill{border:1px solid #315a51;color:#6ee7b7;border-radius:20px;padding:8px 12px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.card{background:linear-gradient(145deg,#151e30,#101725);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;min-width:0}.metric{font-size:30px;font-weight:800;margin:13px 0 5px}.metric-label{color:var(--muted);font-size:13px}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}.section{display:none}.section.active{display:block}
+button,.btn{background:linear-gradient(110deg,var(--purple),var(--blue));border:0;border-radius:10px;color:white;padding:11px 16px;font-weight:700;cursor:pointer}
+input,textarea,select{background:#0b1220;border:1px solid var(--line);border-radius:10px;color:white;padding:12px;width:100%;margin:8px 0 13px;font:inherit}
+textarea{min-height:100px;resize:vertical}.paper{display:flex;gap:12px;align-items:center;border:1px solid var(--line);padding:13px;border-radius:11px;margin:9px 0}.paper input{width:auto;margin:0}
+.output{white-space:pre-wrap;line-height:1.7;color:#d6e2f7}.tag{display:inline-block;padding:6px 9px;margin:4px;background:#242b49;border-radius:20px;color:#c5baff;font-size:12px}
+.chatlog{max-height:420px;overflow:auto}.msg{padding:14px;border-radius:12px;background:#1a263b;margin:10px 0;line-height:1.6}.msg.user{background:#30275b}
+.small{font-size:12px;color:var(--muted)}.paperlist{max-height:360px;overflow:auto}
+@media(max-width:950px){.sidebar{width:190px}.main{margin-left:190px;width:calc(100% - 190px);padding:22px}.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:620px){.sidebar{position:static;width:100%;height:auto}.layout{display:block}.main{margin:0;width:100%;padding:18px}.grid{grid-template-columns:1fr 1fr}.top{align-items:flex-start;gap:10px}}
+</style></head>
+<body><div class="layout">
+<aside class="sidebar"><div class="logo">Research<span>Mate</span> AI</div>
+<button class="nav active" data-page="dashboard">▦ &nbsp; Dashboard</button>
+<button class="nav" data-page="library">▤ &nbsp; Paper Library</button>
+<button class="nav" data-page="chat">✧ &nbsp; Research Chat</button>
+<button class="nav" data-page="compare">⇄ &nbsp; Compare Papers</button>
+<div class="card" style="margin-top:40px"><b>AI Workspace</b><p class="small">Research intelligence platform</p><span class="small" id="modelStatus">Checking AI model...</span></div>
+</aside>
+<main class="main">
+<div class="top"><div><h1 id="pageTitle">Research Dashboard</h1><span class="muted">Your intelligent research workspace</span></div><span class="pill">● Workspace Active</span></div>
+
+<section id="dashboard" class="section active">
+<div class="grid">
+<div class="card"><div class="metric-label">Total Papers</div><div class="metric" id="total">0</div><div class="small">In your library</div></div>
+<div class="card"><div class="metric-label">Characters Analyzed</div><div class="metric" id="chars">0</div><div class="small">Extracted from PDFs</div></div>
+<div class="card"><div class="metric-label">Research Topics</div><div class="metric" id="topics">0</div><div class="small">Unique keywords</div></div>
+<div class="card"><div class="metric-label">AI Engine</div><div class="metric" id="engine">Checking</div><div class="small">Local model status</div></div>
+</div>
+<div class="two"><div class="card"><h2>Library Overview</h2><canvas id="chart" height="180"></canvas></div><div class="card"><h2>Quick Actions</h2><p class="muted">Upload papers and explore their insights.</p><button onclick="show('library')">Upload Research Paper</button><p></p><button onclick="show('chat')">Ask ResearchMate AI</button></div></div>
+<div class="card"><h2>Recent Papers</h2><div id="recent" class="paperlist muted">No papers uploaded yet.</div></div>
+</section>
+
+<section id="library" class="section">
+<div class="card"><h2>Upload Research Paper</h2><p class="muted">Upload a text-based PDF to extract its content.</p><input type="file" id="pdf" accept=".pdf"><button onclick="upload()">Upload PDF</button><div id="uploadStatus" class="small"></div></div>
+<div class="card"><h2>Your Paper Library</h2><div id="libraryList" class="paperlist">Loading...</div></div>
+<div class="card"><h2>Paper Summary</h2><select id="summarySelect"></select><button onclick="summarize()">Generate AI Summary</button><div id="summaryOutput" class="output"></div></div>
+</section>
+
+<section id="chat" class="section"><div class="card"><h2>Research Assistant</h2><p class="muted">Ask questions about one paper or your complete library.</p><select id="chatPaper"><option value="">All papers</option></select><div id="chatlog" class="chatlog"></div><textarea id="question" placeholder="Example: What methodology does this paper use?"></textarea><button onclick="ask()">Ask AI</button><div class="small" id="chatStatus"></div></div></section>
+
+<section id="compare" class="section"><div class="card"><h2>Compare Research Papers</h2><p class="muted">Select at least two papers for comparison.</p><div id="compareList"></div><button onclick="compare()">Compare Selected Papers</button></div><div class="card"><h2>Comparison Insights</h2><div id="compareOutput" class="output"></div></div></section>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);let papers=[],chart;
+function show(id){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===id));$('pageTitle').textContent={dashboard:'Research Dashboard',library:'Paper Library',chat:'Research Chat',compare:'Paper Comparison'}[id];if(id==='chat')refresh();if(id==='compare')refresh();}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>show(b.dataset.page));
+async function api(url,opts={}){let r=await fetch(url,opts);let d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');return d}
+async function refresh(){try{papers=await api('/api/papers');render();}catch(e){console.error(e)}}
+function render(){
+$('total').textContent=papers.length;$('chars').textContent=papers.reduce((a,p)=>a+p.characters,0).toLocaleString();$('topics').textContent='—';
+let html=papers.map(p=>`<div class="paper"><div style="flex:1"><b>${esc(p.title)}</b><div class="small">${p.characters.toLocaleString()} characters</div></div><button onclick="removePaper('${p.id}')">Delete</button></div>`).join('')||'No papers uploaded yet.';
+$('libraryList').innerHTML=html;$('recent').innerHTML=html;
+let opts=papers.map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join('');
+$('summarySelect').innerHTML=opts;$('chatPaper').innerHTML='<option value="">All papers</option>'+opts;
+$('compareList').innerHTML=papers.map(p=>`<label class="paper"><input type="checkbox" value="${p.id}" class="cmp"><span>${esc(p.title)}</span></label>`).join('')||'Upload papers first';
+if(chart)chart.destroy();chart=new Chart($('chart'),{type:'bar',data:{labels:papers.map(p=>p.title.slice(0,18)),datasets:[{label:'Extracted characters',data:papers.map(p=>p.characters)}]},options:{plugins:{legend:{labels:{color:'#dce5f6'}}},scales:{x:{ticks:{color:'#aab8cf'}},y:{ticks:{color:'#aab8cf'}}}}});
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function upload(){let f=$('pdf').files[0];if(!f)return alert('Select a PDF first');let fd=new FormData();fd.append('file',f);$('uploadStatus').textContent='Uploading and extracting text...';try{let d=await api('/api/upload',{method:'POST',body:fd});$('uploadStatus').textContent=d.message;await refresh()}catch(e){$('uploadStatus').textContent=e.message}}
+async function summarize(){let id=$('summarySelect').value;if(!id)return alert('Upload a paper first');$('summaryOutput').textContent='Generating summary...';try{let d=await api('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paper_id:id})});$('summaryOutput').innerHTML='<h3>'+esc(d.title)+'</h3><p>'+esc(d.summary)+'</p>'+d.keywords.map(k=>'<span class="tag">'+esc(k)+'</span>').join('')}catch(e){$('summaryOutput').textContent=e.message}}
+async function ask(){let q=$('question').value.trim();if(!q)return;let log=$('chatlog');log.innerHTML+=`<div class="msg user">${esc(q)}</div>`;$('question').value='';$('chatStatus').textContent='Searching papers and generating answer...';try{let ids=$('chatPaper').value?[$('chatPaper').value]:[];let d=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,paper_ids:ids})});log.innerHTML+=`<div class="msg"><b>ResearchMate AI</b><p>${esc(d.answer)}</p><div class="small">Mode: ${esc(d.mode)} · Sources: ${d.sources.length}</div>${d.sources.map(s=>'<p class="small">'+esc(s)+'</p>').join('')}</div>`;$('chatStatus').textContent='';log.scrollTop=log.scrollHeight}catch(e){$('chatStatus').textContent=e.message}}
+async function compare(){let ids=[...document.querySelectorAll('.cmp:checked')].map(x=>x.value);if(ids.length<2)return alert('Select at least two papers');$('compareOutput').textContent='Comparing papers...';try{let d=await api('/api/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paper_ids:ids})});$('compareOutput').innerHTML='<h3>Overall comparison</h3><p>'+esc(d.comparison)+'</p>'+d.papers.map(p=>'<hr><h3>'+esc(p.title)+'</h3><p>'+esc(p.summary)+'</p>'+p.keywords.map(k=>'<span class="tag">'+esc(k)+'</span>').join('')).join('')}catch(e){$('compareOutput').textContent=e.message}}
+async function removePaper(id){if(!confirm('Delete this paper?'))return;try{await api('/api/papers/'+id,{method:'DELETE'});refresh()}catch(e){alert(e.message)}}
+async function health(){try{let d=await api('/api/health');$('modelStatus').textContent=d.model_loaded?'FLAN-T5 model loaded':'Model loads on first AI request';$('engine').textContent=d.model_loaded?'Ready':'On demand'}catch(e){$('modelStatus').textContent='API unavailable'}}
+refresh();health();
+</script></body></html>
